@@ -1,0 +1,13 @@
+[project]
+name = "rv"
+version = "0.1.0"
+description = "Code review tối giản: lõi nhỏ, mọi hành vi là plugin"
+requires-python = ">=3.11"
+dependencies = ["pydantic-ai-slim[anthropic,openai,google]>=2.85,<3"]
+
+[project.scripts]
+rv = "rv.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
