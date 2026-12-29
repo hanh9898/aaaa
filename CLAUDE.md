@@ -10,6 +10,12 @@ A minimal, extensible agent for repository work: review, triage, fix.
 2. Read only the current milestone in `docs/PLAN.md`.
 3. At the end of a milestone, update `docs/status.md`, report, and wait for the owner's approval.
 
+## Code
+
+- `src/forge_bot/core.py`: steps, gates, effects, journal, budget. Standard library only.
+- `src/forge_bot/review/`: the `review` workflow and its Pax plugin. `forge.py`: forges. `runner.py`: CI entry point.
+- Test with `uv run pytest`. Tests use a scripted model and temporary git repositories.
+
 ## Hard rules
 
 - The owner reads Vietnamese: talk to them in short, plain Vietnamese. Code, docs and commits are in English.

@@ -1,44 +1,36 @@
 # Status
 
-**Current milestone:** M0 done on 2026-12-29, waiting for the owner. M1 not started.
+**Current milestone:** M1 done on 2026-12-29, waiting for the owner. M2 not started.
 
 ## Results
 
-Pass criteria: `experiments/m0/README.md`. Run each probe from the repository root with:
-
-```
-PYDANTIC_AI_NO_VERSION_CHECK=1 uv run --no-project --python 3.12 \
-  --with pydantic-ai-pax==1.1.0 python -I -B experiments/m0/<probe>.py
-```
-
-**H1: true** (`h1.py`). A `Plugin` subclass loads from `module:Class` and its tool runs on a plain `Agent`.
-No Pax app, session or settings file is touched, and the repository's `.pax/settings.json` has no effect.
-
-- The probe builds the plugin with no `PluginHost`. A plugin that uses `self.host` will not work this way.
-- Without the variable above, criterion 3 fails: `pydantic-ai` itself (no Pax needed) writes
-  `~/.cache/pydantic-ai/version-check.json` for its daily update check. The runner must set it.
-
-**H2: false** (journal true, budget false).
-
-- Journal (`h2_journal.py`): `SqliteStepStore` keeps intent and completion per key across a killed process.
-  Output: `comment:a` skipped, `comment:b` read as unknown, `comment:c` posted once.
-  It is shaped for agent tool calls (`run_id` holds the job, `tool_call_id` the key) and has no atomic claim,
-  so two concurrent runs could both act.
-- Budget (`h2_budget.py`): `SpendLimits` limits only model spend (`usd`, `tokens`). No attempt or time ceiling.
-  Shipped stores are in-memory, Redis and Postgres; with the default, a new process starts from zero.
+- `core`, `review` (find, scope to the diff, verify in a fresh context, comment), `memory` forge, runner, Pax plugin.
+- `uv run pytest`: 23 passed on Python 3.11, 3.12 and 3.13, scripted model, real temporary git repositories.
+- Both hosts run `review`: the runner, and `pax -p` with the plugin as a drop-in file.
+- Each principle was broken on purpose once, and at least one test failed each time (P1 to P7).
+- Real-model quality, cost and time: UNMEASURED. Never run against a real model or forge.
+- Earlier, M0: H1 true (a plugin loads without Pax), H2 false (Harness is not a journal or a whole budget).
 
 ## Decisions
 
-- Budget: write the smallest version in the core (the fallback in the plan).
-- Run the runner with `python -I`, so modules in the repository under study cannot shadow installed ones.
-- `experiments/m0/` is deleted in M1.
+- The core uses only the standard library, with its own journal and attempt and time budgets.
+- The token ceiling is Harness `SpendLimits` in the workflow, with its counters kept in the journal.
+- Extensions are installed packages, found by entry point.
+
+## Known limits
+
+- An effect interrupted while posting is never retried; the run reports `unknown`.
+- The journal is one local file. Separate CI machines do not share it (H4, M3).
+- A comment's key is the path and the line's text, so a bug fixed and reintroduced on the same text is not reposted.
+- Step results are cached per base and head, so changing the model needs a new journal (matters for M2).
+- Under Pax nothing is posted and there is no token ceiling.
+- Start the runner as `forge-bot` or `python -I -m forge_bot.runner`; plain `-m` imports from the working directory.
+- No sandbox yet: `review` runs no code from the repository (M6).
 
 ## Open questions for the owner
 
-1. Journal: write our own small one (recommended), or use `SqliteStepStore` and add
-   `pydantic-ai-harness` to the core? Needed before M1.
-2. Which repositories and languages, model and spending cap for the evaluation set? Needed for M2.
-3. GitLab or GitHub first, and which version? Needed for M3.
+1. M2: which repositories and languages, which model, what spending cap, and approval to run.
+2. M3: GitLab or GitHub first, and which version.
 
 ## Noted, not done
 
